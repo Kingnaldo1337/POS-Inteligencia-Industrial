@@ -9,5 +9,5 @@ function renderAnalytics(){
  if(complete.length)bars('annualChart',complete.map(([y])=>y),[{name:'Consumo anual',vals:complete.map(([_,a])=>a.total),color:'#b77930'}]);
  else $('annualChart').textContent='Nenhum ano civil completo disponível.';
  $('coverage').textContent=daily.length.toLocaleString('pt-BR')+' registros • '+rows.length+' meses';
- $('lastDate').textContent=fullDate(daily.at(-1).data);
+
 }
