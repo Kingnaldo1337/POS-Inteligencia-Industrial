@@ -1,0 +1,3 @@
+'use strict';
+function download(name,header,body){const csv='\uFEFF'+header+'\n'+body.map(r=>r.join(';')).join('\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+const raw=v=>v.toFixed(3).replace('.',',');function exportForecast(){download('previsao_POS.csv','mes;cenario_baixo_t;previsao_base_t;cenario_alto_t;modelo;origem',pred.map(r=>[r.mes,raw(r.consumo*.9),raw(r.consumo),raw(r.consumo*1.1),M.names[chosen],simulated?'simulada':'importada']));}
