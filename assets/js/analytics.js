@@ -1,7 +1,7 @@
 'use strict';
 function renderAnalytics(){
  const n=Number($('recentDays').value),hist=daily.slice(-n);
- lineChart('dailyHistoryChart',hist.map(r=>dayLabel(r.data)),[{name:'Consumo diário',vals:hist.map(r=>r.consumo)}]);
+ lineChart('dailyHistoryChart',hist.map(r=>dayLabel(r.data)),[{name:'Consumo diário',vals:hist.map(r=>r.consumo??0),missing:hist.map(r=>r.consumo==null)}]);
  const weekdayAverages=dayNames.map((_,i)=>M.mean(daily.filter(r=>M.weekday(r.data)===i&&r.consumo!=null).map(r=>r.consumo)));
  bars('weekChart',dayNames,[{name:'Média por dia',vals:weekdayAverages}]);
  const annual=new Map();for(const r of rows){const y=r.mes.slice(0,4);const a=annual.get(y)||{total:0,n:0};a.total+=r.consumo;a.n++;annual.set(y,a);}
