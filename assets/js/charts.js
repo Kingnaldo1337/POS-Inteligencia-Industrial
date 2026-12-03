@@ -3,19 +3,19 @@ function lineChart(id,labels,series){const W=860,H=300,L=61,R=22,T=22,B=46,all=s
 function bars(id,labels,series){const W=650,H=245,L=48,R=15,T=20,B=35,max=Math.max(1,...series.flatMap(s=>s.vals)),step=Math.pow(10,Math.floor(Math.log10(max/4))),tick=Math.max(step,Math.ceil(max/4/step)*step),ceil=tick*4,slot=(W-L-R)/labels.length,y=v=>T+(H-T-B)*(1-v/ceil),bw=Math.min(27,slot*.72/series.length);let out=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gráfico de barras em toneladas">`;for(let i=0;i<=4;i++){const v=i*tick,yy=y(v);out+=`<line x1="${L}" y1="${yy}" x2="${W-R}" y2="${yy}" stroke="#54748b"/><text x="${L-8}" y="${yy+4}" text-anchor="end" font-size="10" fill="#c1d9e8">${fmt(v,0)}</text>`;}labels.forEach((l,i)=>{const cx=L+slot*(i+.5);out+=`<text x="${cx}" y="${H-12}" text-anchor="middle" font-size="10" fill="#c1d9e8">${l}</text>`;series.forEach((s,j)=>{const v=s.vals[i],xx=cx-bw*series.length/2+j*bw;out+=`<rect x="${xx}" y="${y(v)}" width="${bw-2}" height="${Math.max(0,y(0)-y(v))}" rx="5" fill="${s.color||'#62e3dc'}"><title>${l} · ${s.name}: ${ton(v)}</title></rect>`;});});$(id).innerHTML=out+'</svg>';}
 function forecastGraph(id,hist){let labels=[...hist,...pred].map(r=>short(r.mes));lineChart(id,labels,[{name:'Histórico',vals:[...hist.map(r=>r.consumo),...pred.map(()=>null)]},{name:'Previsão',dash:true,vals:[...hist.slice(0,-1).map(()=>null),hist.at(-1).consumo,...pred.map(r=>r.consumo)]}]);}
 
-/* Dedicated daily forecast chart: observed gaps stay gaps; curves never overshoot. */
+/* Daily chart: missing history is displayed at zero, without changing the model data. */
 function dailyForecastVisual(id,history,forecast){
- const el=$(id),data=[...history,...forecast],cut=history.length;
+ const el=$(id),displayHistory=history.map(r=>r.consumo==null?{...r,consumo:0,visualZero:true}:r),data=[...displayHistory,...forecast],cut=history.length;
  if(!history.length||!forecast.length){el.textContent='Dados insuficientes.';return;}
  const W=1000,H=340,L=58,R=25,T=58,B=45,base=H-B,right=W-R;
  const c=['#69e9df','#f4c477'],valid=v=>typeof v==='number'&&Number.isFinite(v);
  const max=Math.max(1,...data.map(r=>r.consumo).filter(valid)),raw=max*1.08/4,power=10**Math.floor(Math.log10(raw)),step=([1,2,2.5,5,10].find(n=>n*power>=raw)||10)*power,ceil=step*4;
  const x=i=>L+(right-L)*i/(data.length-1),y=v=>base-(base-T)*v/ceil;
  const divider=(x(cut-1)+x(cut))/2,fmtTick=v=>Number(v.toFixed(3)).toLocaleString('pt-BR');
- const pathFor=points=>points.reduce((p,q,i)=>{if(!i)return 'M '+q[0]+' '+q[1];const a=points[i-1],dx=(q[0]-a[0])/3;return p+' C '+(a[0]+dx)+' '+a[1]+' '+(q[0]-dx)+' '+q[1]+' '+q[0]+' '+q[1];},'');
- const groups=[history,forecast].map((arr,j)=>{const segs=[];let s=[];arr.forEach((r,i)=>{if(valid(r.consumo))s.push([x(i+(j?cut:0)),y(r.consumo)]);else if(s.length){segs.push(s);s=[];}});if(s.length)segs.push(s);return segs;});
+ const pathFor=points=>points.reduce((p,q,i)=>{if(!i)return 'M '+q[0]+' '+q[1];const a=points[i-1],dx=(q[0]-a[0])/3;if(a[1]===base||q[1]===base)return p+' L '+q[0]+' '+q[1];return p+' C '+(a[0]+dx)+' '+a[1]+' '+(q[0]-dx)+' '+q[1]+' '+q[0]+' '+q[1];},'');
+ const groups=[displayHistory,forecast].map((arr,j)=>{const segs=[];let s=[];arr.forEach((r,i)=>{if(valid(r.consumo))s.push([x(i+(j?cut:0)),y(r.consumo)]);else if(s.length){segs.push(s);s=[];}});if(s.length)segs.push(s);return segs;});
  const esc=s=>String(s).replace(/[&<>"]/g,v=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[v]));
- let out=`<svg class="daily-plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="Histórico e previsão diária em toneladas; as lacunas representam dados ausentes."><defs>
+ let out=`<svg class="daily-plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="Histórico e previsão diária em toneladas; dias sem registro no histórico são exibidos como zero apenas no gráfico."><defs>
  <linearGradient id="${id}-hist" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${c[0]}" stop-opacity=".24"/><stop offset="100%" stop-color="${c[0]}" stop-opacity=".015"/></linearGradient>
  <linearGradient id="${id}-pred" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${c[1]}" stop-opacity=".17"/><stop offset="100%" stop-color="${c[1]}" stop-opacity=".015"/></linearGradient>
  <linearGradient id="${id}-zone" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#f4c477" stop-opacity=".055"/><stop offset="1" stop-color="#f4c477" stop-opacity=".015"/></linearGradient>
@@ -39,7 +39,7 @@ function dailyForecastVisual(id,history,forecast){
  let active=-1;
  function hide(){hover.setAttribute('visibility','hidden');active=-1;}
  function show(i,announce=false){
-  active=Math.max(0,Math.min(data.length-1,i));const r=data[active],v=r.consumo,xx=x(active),ok=valid(v),color=c[active>=cut?1:0],type=active>=cut?'Previsão diária':'Histórico observado',label=ok?ton(v):'Sem registro';
+  active=Math.max(0,Math.min(data.length-1,i));const r=data[active],v=r.consumo,xx=x(active),ok=valid(v),color=c[active>=cut?1:0],type=active>=cut?'Previsão diária':r.visualZero?'Sem registro · zero visual':'Histórico observado',label=ok?ton(v):'Sem registro';
   hover.setAttribute('visibility','visible');cross.setAttribute('x1',xx);cross.setAttribute('x2',xx);
   [halo,dot].forEach(node=>{node.setAttribute('visibility',ok?'visible':'hidden');node.setAttribute('cx',xx);node.setAttribute('cy',ok?y(v):base);node.setAttribute('fill',color);});
   const tx=xx+207>right?Math.max(L,xx-205):xx+11,ty=ok&&y(v)<T+100?Math.min(base-82,y(v)+14):T+7;
