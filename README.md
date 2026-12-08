@@ -12,7 +12,7 @@ O projeto carrega automaticamente a base real versionada em `data/POS_producao_r
 - `assets/js/weekly.js`: previsão semanal, métricas e margem de erro.
 - `assets/js/forecast.js`: previsão mensal e margem de erro.
 - `assets/js/charts.js`: gráficos SVG.
-- `assets/js/planning.js`: simulação mensal de abastecimento e gráficos de estoque.
+- `assets/js/planning.js`: simulação mensal de abastecimento e gráfico comparativo de consumo e compras.
 - `assets/js/exports.js`, `core.js`, `ui.js`, `analytics.js`, `main.js`: exportação, estado, navegação e inicialização.
 
 ## Dados e metodologia
