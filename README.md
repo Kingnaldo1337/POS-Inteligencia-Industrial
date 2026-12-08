@@ -3,26 +3,21 @@
 Protótipo acadêmico de Sistema de Apoio à Decisão para PCP.
 
 ## Execução
-Extraia o ZIP e abra `index.html` no navegador. Não requer instalação, servidor ou internet. A versão HTML única também funciona offline.
+O projeto carrega automaticamente a base real versionada em `data/POS_producao_real_diaria.csv`. Use o GitHub Pages ou execute `python -m http.server 8000` na raiz e abra http://localhost:8000. Se abrir diretamente o HTML e o navegador bloquear o fetch local, use o seletor de CSV.
 
 ## Organização
-- `index.html`: estrutura das três telas.
-- `assets/css/base.css`: regras de layout e responsividade.
-- `assets/css/style.css`: identidade visual POS e componentes.
-- `assets/js/models.js`: geração determinística da base fictícia, importação, agregação, regressão sazonal e cálculo de compras.
-- `assets/js/core.js`: estado e funções de formatação.
-- `assets/js/ui.js`: navegação e indicadores.
+- `index.html`: visão geral, previsão e simulação de compras, sem tabelas na interface.
+- `assets/css/`: identidade visual e componentes responsivos.
+- `assets/js/models.js`: importação, agregação, regressão sazonal, validação e compras.
+- `assets/js/weekly.js`: previsão semanal, métricas e margem de erro.
+- `assets/js/forecast.js`: previsão mensal e margem de erro.
 - `assets/js/charts.js`: gráficos SVG.
-- `assets/js/forecast.js`: previsões mensais e validação.
-- `assets/js/daily.js`: previsões e validação diárias.
-- `assets/js/planning.js`: simulação de abastecimento.
-- `assets/js/exports.js`: exportação CSV.
-- `assets/js/analytics.js`: análises anual, semanal e filtro de histórico recente.
-- `assets/js/main.js`: eventos e inicialização.
-- `data/consumo_diario.csv`: base fictícia com 3.621 dias (2017–2026).
+- `assets/js/planning.js`: simulação mensal de abastecimento e gráficos de estoque.
+- `assets/js/exports.js`, `core.js`, `ui.js`, `analytics.js`, `main.js`: exportação, estado, navegação e inicialização.
 
-## Dados e limites
-A base é simulada; o símbolo e a paleta são uma proposta visual, não a marca oficial. O CSV de referência deve conter `data;consumo_t`, com datas ISO, consumo em toneladas e pelo menos 36 meses consecutivos completos. O único modelo disponível é a regressão sazonal, ajustada independentemente às frequências diária e mensal. O erro é avaliado internamente em blocos temporais de 90 dias e 12 meses, respectivamente. Os cenários não são intervalos de confiança; a simulação não substitui validação de pedidos, prazos e estoque.
+## Dados e metodologia
+O CSV real tem 407 registros, de 01/04/2025 a 30/11/2026, com cabeçalho `data;producao_t`. O peso bruto produzido é uma aproximação de necessidade de material, não consumo efetivo de bobinas. O repositório é público; o arquivo foi incluído mediante solicitação. A base demonstrativa não é usada.
 
-## Base de produção real (uso local)
-Na interface, selecione um CSV privado com cabeçalho `data;producao_t`, datas ISO e peso bruto produzido em toneladas. São aceitos pelo menos 18 meses consecutivos com algum registro em cada mês, incluindo os limites do recorte. Dias ausentes ficam nulos, não são imputados como zero. A regressão diária usa apenas valores observados e estima o peso em dias com registro; a mensal usa somas parciais de pesos registrados, não consumo efetivo de bobinas. A validação mensal adapta o horizonte ao tamanho da série. A simulação de compras é apenas ilustrativa com essa aproximação. O CSV fica no navegador e não é incluído no repositório público. A base padrão permanece simulada.
+As somas mensais e semanais consideram apenas registros existentes. Semanas de segunda a domingo; semanas cortadas pelas bordas do recorte são excluídas do histórico semanal, e semanas sem registro são nulas. A primeira previsão semanal pode corresponder à semana parcialmente observada no final da base. A regressão mensal usa tendência e indicadores de mês; a semanal usa tendência e termos seno/cosseno de período anual. Os dois modelos são ajustados independentemente. Os últimos períodos são reservados para teste temporal (até 12 meses/semanas). MAE é o erro absoluto médio fora do treino; a faixa previsão ± MAE é ilustrativa, não um intervalo de confiança nem uma garantia de precisão. O RMSE também é mostrado.
+
+A simulação mensal de compras é ilustrativa e não substitui validação de pedidos, prazos, estoque, lotes e capacidade. Exportações CSV permanecem disponíveis, apesar da remoção das tabelas da interface.
